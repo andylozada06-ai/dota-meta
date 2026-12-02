@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,"Segoe UI",sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Meta Dota 2 7.42a</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: cabecera con sello del parche, pestañas de vista, rejilla de cartas de héroe con barra de winrate */
+:root{
+  --bg:#ECEEF1; --surface:#FFFFFF; --surface-2:#F5F6F8; --line:#D5D9E0;
+  --fg:#161A21; --muted:#5A6270; --gold:#99690F; --gold-soft:#F3E6C8;
+  --radiant:#25784A; --radiant-soft:#DDF0E4; --dire:#A8352A; --dire-soft:#F6DEDA;
+  --mixed:#7A5BB0; --mixed-soft:#ECE5F6;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11141A; --surface:#191E26; --surface-2:#1F252F; --line:#2D3440;
+  --fg:#E5E8ED; --muted:#9AA3B1; --gold:#DDA947; --gold-soft:#3A2F17;
+  --radiant:#62C98F; --radiant-soft:#173325; --dire:#E8735F; --dire-soft:#3D1D19;
+  --mixed:#B39AE6; --mixed-soft:#2B2340; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11141A; --surface:#191E26; --surface-2:#1F252F; --line:#2D3440;
+  --fg:#E5E8ED; --muted:#9AA3B1; --gold:#DDA947; --gold-soft:#3A2F17;
+  --radiant:#62C98F; --radiant-soft:#173325; --dire:#E8735F; --dire-soft:#3D1D19;
+  --mixed:#B39AE6; --mixed-soft:#2B2340; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:24px}
+h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(2rem,5vw,3rem);letter-spacing:.01em}
+h2{font-size:1.75rem}
+h3{font-size:1.3rem}
+p{margin:0}
+a{color:var(--gold)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+header{display:grid;grid-template-columns:1fr auto;gap:16px 24px;align-items:end}
+header .lede{grid-column:1/-1;max-width:68ch;color:var(--muted)}
+.seal{border:2px solid var(--gold);color:var(--gold);border-radius:6px;padding:6px 12px;text-align:center;font-family:var(--display);line-height:1}
+.seal b{display:block;font-size:2rem}
+.seal small{font-family:var(--body);font-size:.75rem;letter-spacing:.06em;text-transform:uppercase}
+.eyebrow{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:600}
+nav.views{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+nav.views button{background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font:600 1.05rem var(--display);letter-spacing:.04em;text-transform:uppercase;padding:10px 14px;cursor:pointer}
+nav.views button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--gold)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.roles{display:flex;gap:6px;flex-wrap:wrap}
+.roles button{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:999px;padding:6px 14px;font:600 .95rem var(--body);cursor:pointer}
+.roles button span{color:var(--muted);font-weight:500;margin-left:4px}
+.roles button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.roles button[aria-pressed="true"] span{color:inherit;opacity:.75}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+.controls select,.controls input{font:500 .95rem var(--body);background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+.rolenote{color:var(--muted);max-width:75ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;min-width:0}
+.card summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:28px 1fr auto;gap:4px 12px;align-items:center}
+.card summary::-webkit-details-marker{display:none}
+.rank{font-family:var(--display);font-size:1.5rem;color:var(--gold);grid-row:span 2}
+.hero{font-family:var(--display);font-size:1.35rem;font-weight:700}
+.wr{font-family:var(--mono);font-size:1.15rem;text-align:right}
+.meta{display:flex;gap:6px;flex-wrap:wrap;grid-column:2/4}
+.chip{font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;font-weight:600;padding:2px 7px;border-radius:4px;background:var(--surface-2);color:var(--muted)}
+.chip.buff{background:var(--radiant-soft);color:var(--radiant)}
+.chip.nerf{background:var(--dire-soft);color:var(--dire)}
+.chip.mixed{background:var(--mixed-soft);color:var(--mixed)}
+.chip.pro{background:var(--gold-soft);color:var(--gold)}
+.bar{grid-column:2/4;height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold)}
+.bar.na i{background:transparent}
+.body{padding:0 16px 16px 56px;display:flex;flex-direction:column;gap:10px;font-size:.95rem}
+.items{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.item{border:1px solid var(--line);border-radius:4px;padding:2px 8px;font-size:.85rem;background:var(--surface-2)}
+.arrow{color:var(--muted);font-size:.8rem}
+.small{font-size:.82rem;color:var(--muted)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.fact{border-left:3px solid var(--gold);padding:4px 0 4px 12px;display:flex;flex-direction:column;gap:2px}
+.fact b{font-family:var(--display);font-size:1.15rem}
+ul.plain{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:4px}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--display);font-size:1rem;letter-spacing:.03em;color:var(--fg)}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.subnav{display:flex;gap:6px;flex-wrap:wrap}
+.subnav button{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:6px;padding:8px 14px;font:600 .95rem var(--body);cursor:pointer}
+.subnav button[aria-pressed="true"]{border-color:var(--gold);background:var(--gold-soft);color:var(--gold)}
+.verdict{background:var(--gold-soft);border-radius:8px;padding:14px 16px}
+.steps{display:flex;gap:4px;flex-wrap:wrap}
+.steps span{font-family:var(--mono);font-size:.8rem;width:30px;text-align:center;padding:4px 0;border-radius:4px;background:var(--surface-2);border:1px solid var(--line)}
+.steps span.q{background:var(--radiant-soft);color:var(--radiant)} .steps span.w{background:var(--gold-soft);color:var(--gold)} .steps span.e{background:var(--mixed-soft);color:var(--mixed)} .steps span.r{background:var(--dire-soft);color:var(--dire)} .steps span.t{background:var(--fg);color:var(--bg)}
+footer{color:var(--muted);font-size:.85rem;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:16px}
+@media (max-width:520px){header{grid-template-columns:1fr}.body{padding-left:16px}.grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:no-preference){.card[open]{animation:none}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Dota 2 · Meta por rol</div>
+      <h1>Meta Dota 2 7.42a</h1>
+    </div>
+    <div class="seal"><b>7.42a</b><small>24 nov 2026</small></div>
+    <p class="lede">Los 10 héroes más fuertes por posición según winrate de ranked (Stratz, 7.42a), partidas profesionales del 19 nov al 2 dic (OpenDota, sobre todo BLAST Slam IX) y lo que comenta la comunidad. Toca una carta para ver por qué está fuerte y su build.</p>
+  </header>
+
+  <nav class="views" role="tablist" aria-label="Secciones">
+    <button role="tab" data-view="roles" aria-selected="true">Héroes por rol</button>
+    <button role="tab" data-view="parche" aria-selected="false">Qué cambió</button>
+    <button role="tab" data-view="profundizar" aria-selected="false">Profundizar</button>
+  </nav>
+
+  <section id="v-roles" class="view" style="display:flex;flex-direction:column;gap:16px">
+    <div class="toolbar">
+      <div class="roles" id="roleBtns"></div>
+      <div class="controls">
+        <label class="small" for="sortSel" style="align-self:center">Ordenar</label>
+        <select id="sortSel">
+          <option value="rank">Ranking del informe</option>
+          <option value="wr">Winrate</option>
+          <option value="pro">Récord pro</option>
+        </select>
+        <input id="q" type="search" placeholder="Buscar héroe u objeto" aria-label="Buscar héroe u objeto">
+      </div>
+    </div>
+    <p class="rolenote" id="roleNote"></p>
+    <div class="legend">
+      <span><span class="chip buff">Buff 7.42a</span></span>
+      <span><span class="chip nerf">Nerf 7.42a</span></span>
+      <span><span class="chip mixed">Mixto 7.42a</span></span>
+      <span><span class="chip pro">Pro V-D</span> récord del héroe en partidas pro (todas las posiciones)</span>
+      <span>Barra de winrate: escala de 48% a 58%</span>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="v-parche" class="view" hidden style="flex-direction:column;gap:16px">
+    <div class="panel">
+      <div class="eyebrow">7.42 · 18 nov 2026</div>
+      <h2>Lo que cambió el juego</h2>
+      <div class="facts">
+        <div class="fact"><b>Item Potency</b><span>Los efectos de golpe (Desolator, Skadi) escalan por unidad. Ilusiones normales 20%; Haunt de Spectre 40%; Focus Fire de Windranger 75%; ilusiones de Chaos Knight y del Aghs de Vengeful 100%.</span></div>
+        <div class="fact"><b>XP pasiva</b><span>+50 de experiencia por minuto para todos, incluso muertos. Nivel 30 pide 66 600 de XP.</span></div>
+        <div class="fact"><b>Tormentor a las 15:00</b><span>Escudo de 4000. Suelta siempre un Greater Horn of Battle; el Aghanim's Shard sale desde la segunda muerte.</span></div>
+        <div class="fact"><b>Greater Horn of Battle</b><span>Global, una carga, sin costo. Invoca Super Creeps en cada línea (Mega Creeps si ya cayeron todos los cuarteles enemigos).</span></div>
+        <div class="fact"><b>Oro y vida base</b><span>Oro pasivo fijo de 90/min. Recompensa por kill 100 + 10 × nivel. Vida base de 120 a 200; 20 de vida por punto de Fuerza.</span></div>
+        <div class="fact"><b>Objetos nuevos</b><span>Bloodslinger (925), Ristul's Devotion (3800), Caduceus (5400), Sabatons of Mordiggian (5950), Skypiercer y Starforge (6000). Neutrales de 5 a 4 niveles, con Brick, Balmhook, Red Ledger, Vile Phial y Helm of the Hivemind.</span></div>
+      </div>
+    </div>
+    <div class="cols">
+      <div class="panel">
+        <div class="eyebrow">7.42a · 24 nov 2026</div>
+        <h3>39 héroes tocados</h3>
+        <p><span class="chip nerf">Nerf</span> PA, Riki, Beastmaster, Abaddon, Wraith King, Dazzle, Troll, Medusa, Meepo, Visage, Lycan, Morphling, Lone Druid, Shadow Demon, Shadow Shaman, Sand King, Phantom Lancer, Enigma, Omniknight, Broodmother, Primal Beast.</p>
+        <p><span class="chip buff">Buff</span> Juggernaut, Lina, Necrophos, Faceless Void, Nature's Prophet, Huskar, Gyrocopter, Naga Siren, Centaur, Timbersaw, Bristleback, Snapfire, Kez.</p>
+        <p><span class="chip mixed">Mixto</span> Sven, Brewmaster, Chaos Knight, Grimstroke, Largo.</p>
+        <p class="small">Recuento de Team Smurf. En las primeras horas del 7.42a, los nerfeados bajaron 1.3 puntos de winrate frente a los no tocados.</p>
+      </div>
+      <div class="panel">
+        <div class="eyebrow">Comunidad</div>
+        <h3>Lo que se dice en r/DotA2 y YouTube</h3>
+        <ul class="plain">
+          <li>BSJ resume que el parche ataca partes molestas del juego sin quitarle opciones al jugador (<a href="https://www.youtube.com/watch?v=g3zZdn5AyuM" target="_blank" rel="noopener">video</a>).</li>
+          <li>Torte de Lini pone a Monkey King de vuelta en la cima por lo fácil que es su línea (<a href="https://www.youtube.com/watch?v=lcm2EvpzLRo" target="_blank" rel="noopener">video</a>).</li>
+          <li>Jugadores Immortal dan a Pugna core por muerto tras perder su viejo Aghs (<a href="https://reddit.com/r/DotA2/comments/1yaiobd/pugna_is_dead_in_742_immortal_players_take/19thmgmb2oz9c/" target="_blank" rel="noopener">hilo</a>).</li>
+          <li>Carries se quejan de la fase post-línea; la respuesta: abrir el mapa con portal, gank y el timing del catapulta (<a href="https://reddit.com/r/TrueDoTA2/comments/1y9ou9y/comment/19tgdmftjl951/" target="_blank" rel="noopener">hilo</a>).</li>
+          <li>Consecrated Wraps si te inician encima; Glimmer si juegas desde atrás (<a href="https://reddit.com/r/TrueDoTA2/comments/1xrhlgv/consecrated_wraps_vs_glimmer_cape_which_is_better/19scxf65lq02p/" target="_blank" rel="noopener">hilo</a>).</li>
+        </ul>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Más disputados en pro (picks + bans, 19 nov al 2 dic)</h3>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Héroe</th><th>P+B</th><th>Héroe</th><th>P+B</th></tr></thead>
+        <tbody>
+          <tr><td>Beastmaster</td><td class="num">101</td><td>Magnus</td><td class="num">73</td></tr>
+          <tr><td>Shadow Demon</td><td class="num">92</td><td>Abaddon</td><td class="num">71</td></tr>
+          <tr><td>Chen</td><td class="num">90</td><td>Monkey King</td><td class="num">68</td></tr>
+          <tr><td>Bounty Hunter</td><td class="num">90</td><td>Earthshaker</td><td class="num">67</td></tr>
+          <tr><td>Lycan</td><td class="num">81</td><td>Windranger</td><td class="num">66</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <section id="v-profundizar" class="view" hidden style="flex-direction:column;gap:16px">
+    <div class="subnav" id="ddBtns">
+      <button data-dd="wk-vs-spectre" aria-pressed="true">Wraith King vs Spectre</button>
+      <button data-dd="windranger" aria-pressed="false">Windranger pos 4</button>
+      <button data-dd="abaddon" aria-pressed="false">Abaddon offlane</button>
+    </div>
+    <div id="ddBody"></div>
+  </section>
+
+  <footer>
+    <span>Fuentes: <a href="https://teamsmurf.com/dota-2-hero-tier-list/" target="_blank" rel="noopener">Team Smurf (Stratz 7.42a)</a>, <a href="https://teamsmurf.com/dota-2-patch-7-42a-guide/" target="_blank" rel="noopener">guía 7.42a</a>, <a href="https://esport.vision/news/dota-2-patch-7-42-tier-list-top-5-heroes-every-role" target="_blank" rel="noopener">esport.vision</a>, <a href="https://howdota.com/en/meta/" target="_blank" rel="noopener">HowDota</a>, <a href="https://liquipedia.net/dota2/Version_7.42" target="_blank" rel="noopener">Liquipedia</a>, <a href="https://www.dota2protips.com/blog/patch-7-42-overview" target="_blank" rel="noopener">Dota2ProTips</a> y partidas pro de OpenDota.</span>
+    <span>Las partidas pro son 130, la mayoría jugadas en 7.42 (antes del 7.42a). Builds: objetos finales más comunes, no el orden exacto de compra. Datos al 2 de diciembre de 2026.</span>
+  </footer>
+</div>
+
+<script>
+const ROLES = {
+  pos1:{label:"Carry",short:"Pos 1",note:"En ranked mandan los carries tanques y de late (WK, Spectre, Troll). En pro se juegan Chaos Knight, Kez y Monkey King, que es el de mejor récord.",heroes:[
+    {n:"Wraith King",wr:55.6,src:"Stratz 7.42a · 81k",pro:null,t:"nerf",why:"Mejor winrate de carry pese al nerf del 7.42a (menos Agilidad por nivel, Bone Guard más caro). Partidas más rápidas y el Tormentor a los 15:00 premian cores tanques que hacen bola de nieve.",b:["Phase Boots","Radiance","Blink Dagger","Assault Cuirass","BKB"]},
+    {n:"Spectre",wr:54.9,src:"Stratz 7.42a · 130k",pro:null,t:null,why:"Sin cambios en el 7.42a. Las ilusiones de Haunt tienen 40% de Item Potency (el doble de una ilusión normal), así que sus objetos de golpe rinden más en peleas.",b:["Power Treads","Radiance","Manta Style","Eye of Skadi","Basher / Abyssal"]},
+    {n:"Troll Warlord",wr:54.2,src:"Stratz 7.42a · 70k",pro:null,t:"nerf",why:"Subió 3 puntos con el 7.42. El 7.42a solo le quitó velocidad de movimiento a Berserker's Rage y Battle Trance.",b:["Power Treads","Battle Fury","BKB","Sange and Yasha","Basher / Daedalus"]},
+    {n:"Medusa",wr:53.5,src:"Stratz 7.42a · 39k",pro:null,t:"nerf",why:"Carry de late muy estable; subió 3 puntos con el 7.42. El 7.42a acortó Stone Gaze a 4.5/5/5.5 s.",b:["Power Treads","Manta Style","Eye of Skadi","Daedalus / Butterfly"]},
+    {n:"Meepo",wr:52.3,src:"Stratz 7.42a · 10k",pro:null,t:"nerf",why:"Rework en 7.42: ahora es Universal, sin MegaMeepo y con nuevo sistema de XP; Dig pasa al Aghs. Dos sitios de tier list lo ponen #1 de pos 1.",b:["Wraith Band","Power Treads","Diffusal / S&Y","Eye of Skadi","Butterfly"]},
+    {n:"Monkey King",wr:52.3,src:"Stratz 7.42a · 140k",pro:[15,4],t:null,why:"El mejor récord pro de carry y 49 bans. Su fase de línea es de las más fáciles de ganar este parche.",b:["Power Treads","BKB","Radiance","Eye of Skadi","Devastator / MKB"]},
+    {n:"Chaos Knight",wr:null,src:"Ranked sin dato · pubs 49.8%",pro:[14,9],t:"mixed",why:"Innate nuevo \"Ahead, Armageddon\": una carga global a la que se unen las ilusiones de Phantasm, que tienen 100% de Item Potency. Es el carry pro con más victorias.",b:["Power Treads","Armlet","BKB","Eye of Skadi","Bloodthorn","Heart / Manta"]},
+    {n:"Kez",wr:null,src:"Ranked sin dato",pro:[15,16],t:"buff",why:"Buffeado en 7.42a (Talon Toss y ganancia de Inteligencia). El carry más pickeado en pro; en BLAST ganó el 67% de sus 18 partidas.",b:["Power Treads","Desolator","BKB","Aghanim's Scepter","Daedalus"]},
+    {n:"Sven",wr:55.6,src:"esport.vision 7.42 · 1.3k",pro:[9,9],t:"mixed",why:"Era el carry mejor valorado al inicio del 7.42. El 7.42a rehízo Wrath of God y bajó la resistencia a ralentizaciones de God's Strength a 30%; el efecto neto es mixto.",b:["BKB","Harpoon","Mask of Madness","Daedalus","Swift Blink"]},
+    {n:"Phantom Assassin",wr:51.9,src:"Stratz 7.42a",pro:[7,4],t:"nerf",why:"El carry más jugado. Su subida en el 7.42 (≈55%) provocó el nerf a Stifling Dagger y Phantom Strike en el 7.42a.",b:["Power Treads","Battle Fury","BKB","Desolator","Satanic / Abyssal"]}
+  ]},
+  pos2:{label:"Mid",short:"Pos 2",note:"Earthshaker y Sand King son los mids pro más jugados. En ranked, Riki y Meepo siguen arriba pese al nerf.",heroes:[
+    {n:"Earthshaker",wr:55.8,src:"esport.vision 7.42 · 935",pro:[20,16],t:null,why:"El mid pro con más picks y victorias. Echo Slam tiene menos cooldown y el totem del Aghs hace 50% de cleave.",b:["Blink Dagger","BKB","Aghanim's Scepter","Refresher / Octarine"]},
+    {n:"Riki",wr:55.9,src:"Stratz 7.42a · 94k",pro:[7,8],t:"nerf",why:"El mejor winrate de mid incluso tras el nerf del 7.42a (menos Agilidad, Smoke Screen con más cooldown, menos XP por kill).",b:["Power Treads","Diffusal Blade","Manta Style","Disperser"]},
+    {n:"Meepo",wr:56.0,src:"Stratz 7.42a · 36k",pro:null,t:"nerf",why:"El rework Universal lo hace muy fuerte en mid, donde se juega el 62% de las veces.",b:["Power Treads","Diffusal / S&Y","Eye of Skadi","Butterfly"]},
+    {n:"Sand King",wr:null,src:"HowDota D-I 50.9%",pro:[20,21],t:"nerf",why:"El mid más pickeado en pro, jugado como caster con Aghs de Burrowstrike. El 7.42a bajó el Stinger del Aghs a 70%.",b:["Phase Boots","Aghanim's Scepter","BKB","Shiva's Guard","Octarine / Blink"]},
+    {n:"Primal Beast",wr:54.6,src:"Stratz 7.42a · 31k",pro:[13,6],t:"nerf",why:"Fuerte en mid y en off. El 7.42a recortó la resistencia a ralentizaciones de Colossal.",b:["Phase / Sabatons","BKB","Blink Dagger","Heart","Aghanim's Scepter"]},
+    {n:"Clinkz",wr:54.2,src:"Stratz 7.42a · 43k",pro:null,t:null,why:"Strafe con menos cooldown (24/21/18/15) y menos costo de maná en el 7.42.",b:["Falcon Blade","Desolator","Dragon Lance","Daedalus","BKB"]},
+    {n:"Monkey King",wr:52.5,src:"HowDota D-I 7.42a",pro:[15,4],t:null,why:"Flex entre pos 1 y pos 2, de los más disputados en pro.",b:["Power Treads","BKB","Radiance","Eye of Skadi"]},
+    {n:"Puck",wr:53.6,src:"esport.vision 7.42 · 450",pro:[6,5],t:null,why:"Mid pro clásico, con buen winrate en el arranque del parche.",b:["Power Treads","Devastator","Blink Dagger","Linken's / Eul's"]},
+    {n:"Storm Spirit",wr:53.5,src:"esport.vision 7.42 · 623",pro:[8,11],t:null,why:"Mid pro habitual con buen winrate en pubs, aunque en pro está perdiendo.",b:["Power Treads","Kaya and Sange","BKB","Devastator"]},
+    {n:"Huskar",wr:null,src:"+3 pts tras 7.42a",pro:null,t:"buff",why:"El mayor buff del 7.42a para un mid: Burning Spear 0.6% de vida máxima, Life Break 15/13/11 s y 80% de resistencia mágica al saltar.",b:["Armlet","Power Treads","BKB","Aghanim's Scepter","Hurricane Pike","Satanic"]}
+  ]},
+  pos3:{label:"Offlane",short:"Pos 3",note:"En pubs domina el trío WK, Abaddon y Omniknight. En pro, Beastmaster es el héroe más disputado (101 picks + bans) aunque gana poco.",heroes:[
+    {n:"Wraith King",wr:55.7,src:"Stratz 7.42a · 150k",pro:null,t:"nerf",why:"El mejor winrate de offlane en ranked. Aguanta la línea difícil y pega fuerte en peleas tempranas.",b:["Phase Boots","Radiance","Blink Dagger","Assault Cuirass"]},
+    {n:"Abaddon",wr:55.7,src:"Stratz 7.42a · 156k",pro:[15,14],t:"nerf",why:"Withering Mist siempre se aplica, escala con la vida actual del enemigo y reduce curación; Curse of Avernus dura 3 s. Su pick rate pasó de 2.7% a 16.5%.",b:["Phase Boots","Aghanim's Scepter","Blink Dagger","Radiance / Octarine","Eye of Skadi"]},
+    {n:"Omniknight",wr:55.0,src:"Stratz 7.42a · 64k",pro:[4,5],t:"nerf",why:"Hammer of Purity ahora cura según su daño de ataque. Pasó de 51.1% a 54.4% de winrate.",b:["Phase Boots","Soul Ring","Harpoon","BKB","S&Y / Blink"]},
+    {n:"Beastmaster",wr:54.4,src:"esport.vision 7.42 · 1.1k",pro:[12,16],t:"nerf",why:"El Aghs invoca a Ancient Thunderhide (2100 de vida tras el 7.42a). El meta de push con Horn y Tormentor lo favorece. 73 bans en pro.",b:["Phase / Arcane","BKB","Aghanim's Scepter","Assault Cuirass","Blink Dagger"]},
+    {n:"Lycan",wr:54.4,src:"esport.vision 7.42 · 652",pro:[5,12],t:"nerf",why:"Las marcas de Pack Hunter se propagan con sus invocaciones. Muy baneado (64 bans), aunque pierde cuando sale.",b:["Power Treads","Armlet","Harpoon","BKB","Assault Cuirass"]},
+    {n:"Magnus",wr:55.0,src:"esport.vision 7.42 · 458",pro:[15,13],t:null,why:"El offlaner pro con más volumen; Reverse Polarity sigue decidiendo peleas.",b:["Blink Dagger","BKB","Power Treads","Aghanim's Scepter","Harpoon / Refresher"]},
+    {n:"Largo",wr:null,src:"Ranked sin dato",pro:[11,7],t:"mixed",why:"Rhapsody con menos cooldown y Bullbelly Blitz con más daño. Ganó el 61% en pro.",b:["Phase Boots","Soul Ring","Lotus Orb","BKB","Linken's"]},
+    {n:"Primal Beast",wr:null,src:"Pro como off 8-3",pro:[13,6],t:"nerf",why:"Iniciador durísimo; en pro ganó 8 de 11 partidas jugado de offlane.",b:["BKB","Blink Dagger","Heart","Aghanim's Scepter"]},
+    {n:"Dragon Knight",wr:null,src:"Ranked sin dato",pro:[14,13],t:null,why:"Flex de off y mid en pro. Wyrm's Wrath y Breathe Fire buffeados en el 7.42.",b:["Power Treads","Soul Ring","Blink Dagger","BKB","Aghanim's Scepter"]},
+    {n:"Night Stalker",wr:54.3,src:"esport.vision 7.42 · 819",pro:[4,4],t:null,why:"Offlaner S-tier al inicio del 7.42; candidato natural a las nuevas Sabatons of Mordiggian.",b:["Phase Boots","Blink Dagger","BKB","Armlet"]}
+  ]},
+  pos4:{label:"Soft support",short:"Pos 4",note:"Windranger es el héroe más pickeado de todo el circuito pro. Shadow Demon, Bounty Hunter y Chen viven baneados.",heroes:[
+    {n:"Nyx Assassin",wr:53.3,src:"Stratz 7.42a · 92k",pro:[4,5],t:null,why:"Pos 4 S-tier al inicio del 7.42 (55.5% en las primeras partidas).",b:["Tranquil Boots","Consecrated Wraps","Blink Dagger","Aghanim's Scepter"]},
+    {n:"Shadow Demon",wr:55.6,src:"esport.vision 7.42 · 342",pro:[18,14],t:"nerf",why:"El héroe que más subió con el 7.42; muy disputado en pro (60 bans). El 7.42a recortó el daño de sus ilusiones de Disruption.",b:["Arcane Boots","Blink Dagger","Solar Crest","Essence Distiller"]},
+    {n:"Windranger",wr:49.7,src:"Stratz 7.42a · 109k · pro 60.7%",pro:[34,22],t:null,why:"El héroe pro más pickeado y con mejor winrate en volumen. Focus Fire tiene 75% de Item Potency y menos penalización de daño. En pubs no se replica: 49.7%. Mira la pestaña Profundizar.",b:["Boots","Essence Distiller","Consecrated Wraps","Blink Dagger","BKB / Force Staff"]},
+    {n:"Ancient Apparition",wr:54.3,src:"Stratz 7.42a · 81k",pro:[8,10],t:null,why:"Buffs en 7.42: velocidad de ataque base, Chilling Touch y el slow de Ice Vortex.",b:["Bloodslinger","Arcane Boots","Glimmer / Force","Blink Dagger"]},
+    {n:"Crystal Maiden",wr:53.7,src:"Stratz 7.42a · 85k",pro:null,t:null,why:"Freezing Field pega más fuerte: 130/190/250 por explosión.",b:["Tranquil Boots","Aghanim's Shard","Glimmer Cape","Blink Dagger"]},
+    {n:"Shadow Shaman",wr:53.5,src:"Stratz 7.42a · 88k",pro:null,t:"nerf",why:"Siempre saca 3 pollos, Hex más barato y Serpent Wards con 110 s fijos de cooldown.",b:["Arcane Boots","Blink Dagger","Aether Lens","Glimmer Cape"]},
+    {n:"Grimstroke",wr:53.5,src:"Stratz 7.42a · 62k",pro:[9,18],t:"mixed",why:"Fuerte en pubs, pero en pro pierde (1 de 10 en BLAST). Ink Swell mejorado en 7.42.",b:["Arcane Boots","Blink Dagger","Aghanim's Scepter"]},
+    {n:"Vengeful Spirit",wr:53.8,src:"Stratz 7.42a · 56k",pro:null,t:null,why:"La ilusión de su Aghs tiene 100% de Item Potency.",b:["Tranquil Boots","Force Staff","Aghanim's Scepter"]},
+    {n:"Bounty Hunter",wr:53.8,src:"esport.vision 7.42 · 803",pro:[11,12],t:null,why:"67 bans en pro: su presión de oro y visión sigue pesando.",b:["Tranquil Boots","Force Staff","Essence Distiller","Eul's"]},
+    {n:"Chen",wr:55.0,src:"HowDota D-I 7.42a",pro:null,t:null,why:"Rework del Zealot (unidad gratis al revivir). Es el héroe más baneado del circuito pro: 86 bans y solo 4 picks.",b:["Arcane Boots","Mekansm","Drums","Guardian Greaves","Pipe / Vladmir's"]}
+  ]},
+  pos5:{label:"Hard support",short:"Pos 5",note:"Dazzle es el pos 5 con mejor winrate en ranked. Bloodslinger (925 de oro) se volvió objeto core temprano. Lion es el más pickeado en pubs pero gana solo 48.7%.",heroes:[
+    {n:"Dazzle",wr:53.8,src:"Stratz 7.42a · 126k",pro:[10,13],t:"nerf",why:"Weave da más armadura y el Shard se rehízo (Weave cura 60 por stack). El 7.42a le bajó la Inteligencia y el rango del Shard.",b:["Boots","Holy Locket","Blink Dagger","Glimmer / Aeon Disk"]},
+    {n:"Abaddon",wr:54.9,src:"Stratz 7.42a · 38k",pro:[15,14],t:"nerf",why:"Las mismas mejoras de Withering Mist que en off; como pos 5 protege con Aphotic Shield.",b:["Arcane Boots","Aghanim's Scepter","Blink Dagger","Vladmir's"]},
+    {n:"Ancient Apparition",wr:53.6,src:"Stratz 7.42a · 121k",pro:[8,10],t:null,why:"Igual que en pos 4: Ice Vortex y Chilling Touch mejorados.",b:["Bloodslinger","Arcane Boots","Glimmer / Force","Blink Dagger"]},
+    {n:"Shadow Shaman",wr:53.2,src:"Stratz 7.42a · 180k",pro:null,t:"nerf",why:"Igual que en pos 4; muy jugado como pos 5.",b:["Arcane Boots","Blink Dagger","Aether Lens","Glimmer Cape"]},
+    {n:"Lich",wr:53.1,src:"Stratz 7.42a · 120k",pro:[6,2],t:null,why:"Pos 5 sólido de tier A, con 6 victorias en 8 partidas pro.",b:["Tranquil Boots","Blink Dagger","Aghanim's Shard","Aghanim's Scepter"]},
+    {n:"Crystal Maiden",wr:52.8,src:"Stratz 7.42a · 190k",pro:null,t:null,why:"Igual que en pos 4: Freezing Field más fuerte.",b:["Tranquil Boots","Aghanim's Shard","Glimmer Cape","Blink Dagger"]},
+    {n:"Silencer",wr:52.7,src:"Stratz 7.42a · 83k",pro:null,t:null,why:"El Shard roba más Inteligencia (+2 puntos de winrate).",b:["Arcane Boots","Force Staff","Glimmer Cape","Refresher / Aghs"]},
+    {n:"Omniknight",wr:52.3,src:"Stratz 7.42a · 17k",pro:[4,5],t:"nerf",why:"Hammer of Purity cura según su ataque; subió 3.3 puntos.",b:["Phase Boots","Soul Ring","Harpoon / Blink"]},
+    {n:"Witch Doctor",wr:49.8,src:"esport.vision 7.42 · 803",pro:[19,18],t:null,why:"Habitual en pro. El nuevo Bloodslinger (925) es su objeto core temprano.",b:["Bloodslinger","Arcane Boots","Blink Dagger","Glimmer / Solar Crest"]},
+    {n:"Dark Willow",wr:null,src:"Ranked sin dato",pro:[19,18],t:null,why:"Habitual en pro como pos 5 o pos 4, aunque el 7.42 nerfeó Bedlam.",b:["Tranquil Boots","Essence Distiller","Blink Dagger","Eul's / Wraps"]}
+  ]}
+};
+
+const TAG = {buff:["buff","Buff 7.42a"],nerf:["nerf","Nerf 7.42a"],mixed:["mixed","Mixto 7.42a"]};
+let role="pos1";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function renderRoleBtns(){
+  $("#roleBtns").innerHTML=Object.entries(ROLES).map(([k,r])=>`<button data-role="${k}" aria-pressed="${k===role}">${esc(r.short)}<span>${esc(r.label)}</span></button>`).join("");
+}
+function proWR(p){return p?p[0]/(p[0]+p[1]):-1}
+function renderGrid(){
+  const r=ROLES[role];
+  $("#roleNote").textContent=r.note;
+  const q=$("#q").value.trim().toLowerCase();
+  let list=r.heroes.map((h,i)=>({...h,i}));
+  const sort=$("#sortSel").value;
+  if(sort==="wr") list.sort((a,b)=>(b.wr??-1)-(a.wr??-1));
+  if(sort==="pro") list.sort((a,b)=>proWR(b.pro)-proWR(a.pro));
+  if(q) list=list.filter(h=>h.n.toLowerCase().includes(q)||h.b.join(" ").toLowerCase().includes(q));
+  if(!list.length){$("#grid").innerHTML=`<p class="small">Ningún héroe de ${esc(r.label)} coincide con "${esc(q)}".</p>`;return}
+  $("#grid").innerHTML=list.map(h=>{
+    const w=h.wr?Math.max(2,Math.min(100,(h.wr-48)/10*100)):0;
+    const tag=h.t?`<span class="chip ${TAG[h.t][0]}">${TAG[h.t][1]}</span>`:"";
+    const pro=h.pro?`<span class="chip pro">Pro ${h.pro[0]}-${h.pro[1]}</span>`:"";
+    return `<details class="card"><summary>
+      <span class="rank">${h.i+1}</span>
+      <span class="hero">${esc(h.n)}</span>
+      <span class="wr">${h.wr?h.wr.toFixed(1)+"%":"n/d"}</span>
+      <span class="bar${h.wr?"":" na"}" role="img" aria-label="Winrate ${h.wr??"sin dato"}"><i style="width:${w}%"></i></span>
+      <span class="meta">${tag}${pro}<span class="chip">${esc(h.src)}</span></span>
+    </summary>
+    <div class="body">
+      <p>${esc(h.why)}</p>
+      <div class="items">${h.b.map(x=>`<span class="item">${esc(x)}</span>`).join('<span class="arrow">→</span>')}</div>
+    </div></details>`}).join("");
+}
+document.addEventListener("click",e=>{
+  const rb=e.target.closest("[data-role]");
+  if(rb){role=rb.dataset.role;renderRoleBtns();renderGrid();try{localStorage.setItem("meta742-role",role)}catch(_){}}
+  const vb=e.target.closest("[data-view]");
+  if(vb){location.hash=vb.dataset.view}
+  const db=e.target.closest("[data-dd]");
+  if(db){location.hash=db.dataset.dd}
+});
+$("#sortSel").addEventListener("change",renderGrid);
+$("#q").addEventListener("input",renderGrid);
+
+const steps=(arr,legend)=>`<div class="steps" role="img" aria-label="Orden de habilidades">${arr.map((k,i)=>`<span class="${k}" title="Nivel ${i+1}">${k==="t"?"R":k.toUpperCase()}</span>`).join("")}</div><p class="small">${legend}</p>`;
+const L=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+const DD = {
+"wk-vs-spectre":`
+<div class="panel">
+  <div class="eyebrow">Carry para subir MMR</div>
+  <h2>Wraith King vs Spectre</h2>
+  <div class="verdict"><b>Veredicto:</b> para jugar solo y subir, Wraith King. Gana un poco más en todos los rangos (55.6% contra 54.9% en pos 1), tiene una sola activa, el Reincarnation perdona errores y llega antes a su pico con Radiance + Blink. Spectre es mejor si tu equipo alarga la partida o el rival depende de quemar maná. Ningún pro los jugó en este parche: los dos son héroes de pubs.</div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Rango (OpenDota, ventana reciente)</th><th>WK</th><th>Spectre</th></tr></thead>
+    <tbody>
+      <tr><td>Herald</td><td class="num">55.8%</td><td class="num">55.8%</td></tr>
+      <tr><td>Guardian</td><td class="num">56.1%</td><td class="num">55.2%</td></tr>
+      <tr><td>Crusader</td><td class="num">56.0%</td><td class="num">54.4%</td></tr>
+      <tr><td>Archon</td><td class="num">55.1%</td><td class="num">54.5%</td></tr>
+      <tr><td>Legend</td><td class="num">54.3%</td><td class="num">54.5%</td></tr>
+      <tr><td>Ancient</td><td class="num">53.7%</td><td class="num">53.8%</td></tr>
+      <tr><td>Divine</td><td class="num">52.3%</td><td class="num">53.4%</td></tr>
+      <tr><td>Pos 1, Stratz 7.42a</td><td class="num">55.6% (81k)</td><td class="num">54.9% (130k)</td></tr>
+    </tbody></table></div>
+  <p class="small">WK rinde más en rangos bajos y medios; en Legend y arriba Spectre lo empata o lo pasa. Ambos pierden 2 a 3 puntos de Herald a Divine.</p>
+</div>
+<div class="cols">
+  <div class="panel">
+    <h3>Wraith King</h3>
+    <p><b>7.42:</b> Wraithfire Blast aturde 1.2/1.4/1.6/1.8 s. Bone Guard: cooldown 45 s, cargas 3/4/5/6 y más daño contra héroes. Talentos de stun y velocidad de ataque más débiles.<br><b>7.42a:</b> Agilidad por nivel 1.5 y Bone Guard más caro de maná.</p>
+    <p><b>Innate:</b> Vampiric Spirit (robo de vida; el Aghs lo vuelve aura para aliados).</p>
+    ${steps(["q","w","w","e","w","t","w","e","e","e","q","t","q","q"],"Q Wraithfire Blast · W Bone Guard · E Mortal Strike · R Reincarnation (guía Dota Coach 7.42a)")}
+    <p><b>Talentos:</b> 10 robo de vida o slow de Wraithfire · 15 +300 de vida · 25 cooldown de Mortal Strike o Reincarnation lanza Wraithfire.</p>
+    <div class="items"><span class="item">Tango, Quelling, Gauntlets, Branch</span><span class="arrow">→</span><span class="item">Phase Boots</span><span class="arrow">→</span><span class="item">Radiance</span><span class="arrow">→</span><span class="item">Blink</span><span class="arrow">→</span><span class="item">BKB</span><span class="arrow">→</span><span class="item">Assault Cuirass</span><span class="arrow">→</span><span class="item">Abyssal / Nullifier</span></div>
+    <p><b>Sufre contra:</b> quema de maná y Diffusal (BKB temprano). En pro histórico le va mal ante Warlock, Dawnbreaker, Monkey King, Drow y Nyx. <b>Le va bien contra:</b> Abaddon, Zeus, Anti-Mage, Bristleback.</p>
+  </div>
+  <div class="panel">
+    <h3>Spectre</h3>
+    <p><b>7.42:</b> las ilusiones de Haunt tienen 40% de Item Potency y la de Shadow Step 25%. Talentos de Desolate, Shadow Step y Dagger algo más débiles.<br><b>7.42a:</b> sin cambios.</p>
+    <p><b>Innate:</b> Desolate (daño puro extra a objetivos aislados). Shard: Dispersion activable. Aghs: el primer Reality sobre una ilusión de Haunt aterroriza.</p>
+    ${steps(["q","w","q","e","q","t","q","w","w","w","e","t","e","e"],"Q Spectral Dagger · W Dispersion · E Shadow Step · R Haunt (guía Dota Coach, marcada 7.41f)")}
+    <p><b>Talentos:</b> 10 +10 Desolate · 15 +0.75 s Shadow Step · 20 +300 de vida · 25 daño de ilusiones.</p>
+    <div class="items"><span class="item">Tango, Quelling, Faerie Fire, Branches</span><span class="arrow">→</span><span class="item">Power Treads</span><span class="arrow">→</span><span class="item">Radiance</span><span class="arrow">→</span><span class="item">Manta</span><span class="arrow">→</span><span class="item">Skadi</span><span class="arrow">→</span><span class="item">Basher / Abyssal</span><span class="arrow">→</span><span class="item">Butterfly</span></div>
+    <p><b>Sufre contra:</b> Centaur, Doom, Undying, Dark Willow, Lion, Tusk. <b>Le va bien contra:</b> Mars, Techies, Disruptor, Windranger.</p>
+  </div>
+</div>
+<p class="small">Fuentes: ${L("https://teamsmurf.com/dota-2-hero-tier-list/","Team Smurf")}, ${L("https://dotacoach.gg/en/heroes/wraith-king/builds/carry","Dota Coach WK")}, ${L("https://dotacoach.gg/en/heroes/spectre/builds/carry","Dota Coach Spectre")}, notas oficiales de Valve y OpenDota. Los enfrentamientos vienen de partidas pro de todos los parches, con muestras chicas.</p>`,
+
+"windranger":`
+<div class="panel">
+  <div class="eyebrow">Soft support pro</div>
+  <h2>Windranger pos 4</h2>
+  <div class="verdict"><b>Por qué gana:</b> 34 victorias en 56 partidas pro desde el 18 de noviembre. Focus Fire bajó su penalización de daño de 25% a 18% y pega con 75% de Item Potency, así que sus objetos de golpe ya rinden. Los pros la arman tanque y móvil (Wraps, Distiller, talento de Windrun) para entrar a pelear sin morir. En pubs no se replica: 49.7% como pos 4.</div>
+  <div class="facts">
+    <div class="fact"><b>Consecrated Wraps · 2600</b><span>+250 de vida, +12% resistencia mágica, +5 a todo. Pasiva: gana una carga cada 4 s (máx. 3), cada una da +15% de velocidad por 5 s. Al recibir daño de un jugador o de Roshan gasta las cargas en una barrera de 120 por carga (360 máx.). Receta: Vitality Booster + Shawl + Crown + 700.</span></div>
+    <div class="fact"><b>Essence Distiller · 1775</b><span>+6 armadura, +150 maná, +1.5 regen de maná, +3 a todo. Activa (10 s, rango 850): 40 de regen a un aliado, o 25 de daño por segundo con visión verdadera sobre un enemigo; se puede dejar en el suelo. Se arma desde Urn of Shadows.</span></div>
+  </div>
+</div>
+<div class="cols">
+  <div class="panel">
+    <h3>Habilidades (38 partidas pro de support)</h3>
+    ${steps(["q","w","q","e","q","t","q","w"],"Q Powershot · W Windrun · E Shackleshot · R Focus Fire. Maximizan Powershot, luego Windrun (26 de 38 partidas)")}
+    <p><b>Talentos más tomados:</b> +0.75 s de Windrun (37 de 38), −15% reducción de Powershot (27), +0.75 s de Shackleshot (16).</p>
+    <p><b>Aghs:</b> sus ataques dan Tailwind, que dura más y no se puede disipar. <b>7.42a:</b> sin cambios.</p>
+  </div>
+  <div class="panel">
+    <h3>Objetos y minuto típico</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Objeto</th><th>Partidas</th><th>Minuto</th></tr></thead>
+      <tbody>
+        <tr><td>Boots</td><td class="num">39</td><td class="num">6</td></tr>
+        <tr><td>Urn of Shadows</td><td class="num">35</td><td class="num">12</td></tr>
+        <tr><td>Essence Distiller</td><td class="num">33</td><td class="num">17</td></tr>
+        <tr><td>Consecrated Wraps</td><td class="num">23</td><td class="num">26</td></tr>
+        <tr><td>Blink Dagger</td><td class="num">19</td><td class="num">34</td></tr>
+        <tr><td>Aghanim's Shard</td><td class="num">14</td><td class="num">37</td></tr>
+        <tr><td>Force Staff</td><td class="num">8</td><td class="num">35</td></tr>
+        <tr><td>BKB</td><td class="num">7</td><td class="num">43</td></tr>
+      </tbody></table></div>
+    <p class="small">Wraps si te van a iniciar encima; Glimmer si juegas desde atrás (consejo de ${L("https://reddit.com/r/TrueDoTA2/comments/1xrhlgv/consecrated_wraps_vs_glimmer_cape_which_is_better/19scxf65lq02p/","r/TrueDoTA2")}).</p>
+  </div>
+</div>
+<p class="small">Fuentes: notas oficiales de Valve 7.42, datos de objetos de Valve, partidas pro de OpenDota (18 nov al 2 dic) y ${L("https://teamsmurf.com/dota-2-hero-tier-list/","Team Smurf")}.</p>`,
+
+"abaddon":`
+<div class="panel">
+  <div class="eyebrow">Offlane</div>
+  <h2>Abaddon pos 3</h2>
+  <div class="verdict"><b>Por qué está fuerte:</b> el 7.42 lo rehízo. Withering Mist siempre se aplica y reduce más curación cuanto menos vida tenga el enemigo; Curse of Avernus dura 3 s y le da a él 50% más de velocidad de ataque; el Aghs convierte Mist Coil en área y ataca a cada enemigo tocado. Resultado: 55.7% en offlane (156k partidas) y #2 del parche, aun con el nerf del 7.42a (Mist máx. 35%, Aphotic Shield +1 s de cooldown).</div>
+</div>
+<div class="cols">
+  <div class="panel">
+    <h3>Habilidades (17 partidas pro de offlane)</h3>
+    ${steps(["q","e","q","e","q","t"],"Q Aphotic Shield · W Mist Coil · E Curse of Avernus · R Borrowed Time. Shield al nivel 1 en 17 de 17; después maximizan Curse o Coil a partes iguales")}
+    <p><b>Talentos más tomados:</b> daño de Curse (14), +10% Withering Mist (11), +2 s de Borrowed Time (10), −10 s de cooldown de Borrowed Time (8).</p>
+  </div>
+  <div class="panel">
+    <h3>Objetos y minuto típico</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Objeto</th><th>Partidas</th><th>Minuto</th></tr></thead>
+      <tbody>
+        <tr><td>Phase Boots</td><td class="num">17/17</td><td class="num">8</td></tr>
+        <tr><td>Aghanim's Scepter</td><td class="num">16/17</td><td class="num">18</td></tr>
+        <tr><td>Blink Dagger</td><td class="num">14</td><td class="num">25</td></tr>
+        <tr><td>Octarine Core</td><td class="num">8</td><td class="num">34</td></tr>
+        <tr><td>Vladmir's Offering</td><td class="num">6</td><td class="num">25</td></tr>
+        <tr><td>Radiance</td><td class="num">3</td><td class="num">18</td></tr>
+        <tr><td>Ristul's Devotion</td><td class="num">3</td><td class="num">29</td></tr>
+      </tbody></table></div>
+    <p class="small">Rutas pro: Phase → Aghs → Blink → Octarine, o Phase → Radiance → Aghs → Blink.</p>
+  </div>
+</div>
+<div class="panel">
+  <h3>Tormentor y Greater Horn</h3>
+  <p>El Tormentor aparece a las 15:00 con escudo de 4000 y refleja daño desde 15%. Da 125 de oro a cada jugador y siempre suelta un Greater Horn; desde la segunda muerte también un Aghanim's Shard. En pro, 101 de 147 partidas tuvieron Tormentor: la primera muerte suele ser hacia el 24:30, una de cada cinco antes del minuto 20, y la más temprana al 15:36.</p>
+  <p>Abaddon es buen candidato para hacerlo temprano: aguanta el reflejo con Aphotic Shield, y con Aghs y Phase hacia el minuto 18 llega justo a la ventana pro.</p>
+  <p>El Horn invoca una oleada de Super Creeps en cada línea (Mega Creeps si ya cayeron todos los cuarteles enemigos), es global y tiene una carga. Ninguna fuente da un momento exacto para usarlo. Una sugerencia propia: guárdalo para cuando tu equipo vaya a empujar una torre, así la oleada absorbe el daño de la torre.</p>
+  <p class="small">Contras: en partidas pro de todos los parches, Wraith King le gana 14 de 16. Sin datos de enfrentamientos del 7.42.</p>
+</div>
+<p class="small">Fuentes: notas oficiales de Valve 7.42 y 7.42a, ${L("https://teamsmurf.com/patch-7-42-best-heroes-to-spam/","Team Smurf")}, ${L("https://dotacoach.gg/en/heroes/abaddon/builds/offlane","Dota Coach")} y partidas pro de OpenDota.</p>`
+};
+function renderDD(key){
+  document.querySelectorAll("#ddBtns button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.dd===key));
+  $("#ddBody").innerHTML=DD[key]||"";
+}
+function route(){
+  const h=location.hash.slice(1);
+  const dd=["wk-vs-spectre","windranger","abaddon"].includes(h);
+  const view=dd?"profundizar":(["roles","parche","profundizar"].includes(h)?h:"roles");
+  document.querySelectorAll("nav.views button").forEach(b=>b.setAttribute("aria-selected",b.dataset.view===view));
+  document.querySelectorAll(".view").forEach(s=>{const on=s.id==="v-"+view;s.hidden=!on;if(on)s.style.display="flex"});
+  if(view==="profundizar") renderDD(dd?h:"wk-vs-spectre");
+}
+window.addEventListener("hashchange",route);
+try{const r=localStorage.getItem("meta742-role");if(r&&ROLES[r])role=r}catch(_){}
+renderRoleBtns();renderGrid();route();
+</script>
+</body>
+</html>
