@@ -505,7 +505,7 @@ function renderTRole(){
     return `<tr><td class="num">${i+1}</td><td>${esc(x.n)}</td><td class="num">${x.p}</td><td><span class="pres"><i style="width:${Math.round(x.c*160)}px"></i><span class="mono">${pct(x.c)}</span></span></td><td class="num">${x.w}</td><td class="num ${cls}">${pct(x.wr)}</td><td class="num">${x.b}</td></tr>`}).join("");
 }
 function renderT(){
-  $("#tRoles").innerHTML=Object.entries(TR_LABEL).map(([k,v])=>`<button data-trole="${k}" aria-pressed="${k===tRole}">${esc(v)}</button>`).join("");
+  $("#tRoles").innerHTML=["all","1","2","3","4","5"].map(k=>[k,TR_LABEL[k]]).map(([k,v])=>`<button data-trole="${k}" aria-pressed="${k===tRole}">${esc(v)}</button>`).join("");
   $("#tWrOpt").textContent=tRole==="all"?"Winrate (mín. 10 picks)":"Winrate (mín. 5 picks)";
   $("#tSort").options[0].textContent=tRole==="all"?"Presencia (picks + bans)":"Más jugados en el rol";
   $("#tSort").options[1].hidden=tRole!=="all";
